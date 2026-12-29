@@ -255,7 +255,7 @@ android {
             debuggable true
             jniDebuggable true
             multiDexEnabled true
-            signingConfig signingConfigs.release
+            signingConfig signingConfigs.debug
         }
 
         release {
@@ -266,7 +266,7 @@ android {
             multiDexEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             matchingFallbacks = ["release", "debug"]
-            signingConfig signingConfigs.release
+            signingConfig signingConfigs.debug
         }
     }
 

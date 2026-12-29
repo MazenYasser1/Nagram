@@ -13041,6 +13041,11 @@ public class MessagesController extends BaseController implements NotificationCe
         loadDialogs(folderId, offset, count, fromCache, null);
     }
 
+    private boolean isBotAccount() {
+        TLRPC.User currentUser = getUserConfig().getCurrentUser();
+        return currentUser != null && currentUser.bot;
+    }
+
     public void loadDialogs(final int folderId, int offset, int count, boolean fromCache, Runnable onEmptyCallback) {
         if (loadingDialogs.get(folderId) || resetingDialogs) {
             return;
@@ -13052,6 +13057,14 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         if (fromCache) {
             getMessagesStorage().getDialogs(folderId, offset == 0 ? 0 : nextDialogsCacheOffset.get(folderId, 0), count, folderId == 0 && offset == 0);
+        } else if (isBotAccount()) {
+            dialogsEndReached.put(folderId, true);
+            serverDialogsEndReached.put(folderId, true);
+            loadingDialogs.put(folderId, false);
+            getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+            if (onEmptyCallback != null && allDialogs.isEmpty()) {
+                AndroidUtilities.runOnUIThread(onEmptyCallback);
+            }
         } else {
             TLRPC.TL_messages_getDialogs req = new TLRPC.TL_messages_getDialogs();
             req.limit = count;
@@ -13423,6 +13436,13 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private void resetDialogs(boolean query, int seq, int newPts, int date, int qts) {
         if (query) {
+            if (isBotAccount()) {
+                resetingDialogs = false;
+                gettingDifference = false;
+                getConnectionsManager().setIsUpdating(false);
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                return;
+            }
             if (resetingDialogs) {
                 return;
             }
@@ -17554,12 +17574,24 @@ public class MessagesController extends BaseController implements NotificationCe
             if (error == null) {
                 TLRPC.updates_Difference res = (TLRPC.updates_Difference) response;
                 if (res instanceof TLRPC.TL_updates_differenceTooLong) {
-                    AndroidUtilities.runOnUIThread(() -> {
-                        loadedFullUsers.clear();
-                        loadedFullChats.clear();
-                        resetDialogs(true, getMessagesStorage().getLastSeqValue(), res.pts, date, qts);
-                        getStoriesController().cleanup();
-                    });
+                    if (isBotAccount()) {
+                        Utilities.stageQueue.postRunnable(() -> {
+                            gettingDifference = false;
+                            getMessagesStorage().setLastPtsValue(res.pts);
+                            getMessagesStorage().setLastDateValue(date);
+                            getMessagesStorage().setLastQtsValue(qts);
+                            getMessagesStorage().saveDiffParams(getMessagesStorage().getLastSeqValue(), res.pts, date, qts);
+                            getConnectionsManager().setIsUpdating(false);
+                            getDifference();
+                        });
+                    } else {
+                        AndroidUtilities.runOnUIThread(() -> {
+                            loadedFullUsers.clear();
+                            loadedFullChats.clear();
+                            resetDialogs(true, getMessagesStorage().getLastSeqValue(), res.pts, date, qts);
+                            getStoriesController().cleanup();
+                        });
+                    }
                 } else {
                     if (res instanceof TLRPC.TL_updates_differenceSlice) {
                         getDifference(res.intermediate_state.pts, res.intermediate_state.date, res.intermediate_state.qts, true);
