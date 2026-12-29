@@ -182,8 +182,8 @@ android {
         versionName verName
         versionCode verCode
 
-        def appId = "0"
-        def appHash = ""
+        def appId = "21724"
+        def appHash = "3e0cb5efcd52300aec5994fdfc5bdc16"
 
         //obtain your own keys at https://core.telegram.org/api/obtaining_api_id
 
