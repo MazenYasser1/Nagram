@@ -13041,6 +13041,7 @@ public class MessagesController extends BaseController implements NotificationCe
         loadDialogs(folderId, offset, count, fromCache, null);
     }
 
+    // Bot accounts cannot call messages.getDialogs or messages.getPinnedDialogs.
     private boolean isBotAccount() {
         TLRPC.User currentUser = getUserConfig().getCurrentUser();
         return currentUser != null && currentUser.bot;
