@@ -18677,7 +18677,7 @@ public class MessagesController extends BaseController implements NotificationCe
             if (missingData) {
                 needGetDiff = true;
             } else {
-                if (getMessagesStorage().getLastPtsValue() + updates.pts_count == updates.pts) {
+                if (getMessagesStorage().getLastPtsValue() + updates.pts_count == updates.pts || (isBotAccount() && updates.pts > getMessagesStorage().getLastPtsValue())) {
                     TLRPC.TL_message message = new TLRPC.TL_message();
                     message.id = updates.id;
                     long clientUserId = getUserConfig().getClientUserId();
@@ -18852,7 +18852,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                 break;
                             }
                         }
-                        if (getMessagesStorage().getLastPtsValue() + updatesNew.pts_count == updatesNew.pts) {
+                        if (getMessagesStorage().getLastPtsValue() + updatesNew.pts_count == updatesNew.pts || (isBotAccount() && updatesNew.pts > getMessagesStorage().getLastPtsValue())) {
                             if (!processUpdateArray(updatesNew.updates, updates.users, updates.chats, false, updates.date)) {
                                 if (BuildVars.LOGS_ENABLED) {
                                     FileLog.d("need get diff inner TL_updates, pts: " + getMessagesStorage().getLastPtsValue() + " " + updates.seq);
