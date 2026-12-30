@@ -17572,7 +17572,9 @@ public class MessagesController extends BaseController implements NotificationCe
             FileLog.d("start getDifference with date = " + date + " pts = " + pts + " qts = " + qts);
             FileLog.d("getDifference: isUpdating = true");
         }
-        getConnectionsManager().setIsUpdating(true);
+        if (!isBotAccount()) {
+            getConnectionsManager().setIsUpdating(true);
+        }
         getConnectionsManager().sendRequest(req, (response, error) -> {
             if (error == null) {
                 TLRPC.updates_Difference res = (TLRPC.updates_Difference) response;
