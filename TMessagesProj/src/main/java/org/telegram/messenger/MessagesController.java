@@ -16915,7 +16915,9 @@ public class MessagesController extends BaseController implements NotificationCe
                     processUpdatesQueue(a, 2);
                 }
                 getMessagesStorage().saveDiffParams(getMessagesStorage().getLastSeqValue(), getMessagesStorage().getLastPtsValue(), getMessagesStorage().getLastDateValue(), getMessagesStorage().getLastQtsValue());
+                getConnectionsManager().setIsUpdating(false);
             } else {
+                getConnectionsManager().setIsUpdating(false);
                 if (error.code != 401) {
                     loadCurrentState();
                 }
@@ -17578,12 +17580,8 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (isBotAccount()) {
                         Utilities.stageQueue.postRunnable(() -> {
                             gettingDifference = false;
-                            getMessagesStorage().setLastPtsValue(res.pts);
-                            getMessagesStorage().setLastDateValue(date);
-                            getMessagesStorage().setLastQtsValue(qts);
-                            getMessagesStorage().saveDiffParams(getMessagesStorage().getLastSeqValue(), res.pts, date, qts);
                             getConnectionsManager().setIsUpdating(false);
-                            getDifference();
+                            loadCurrentState();
                         });
                     } else {
                         AndroidUtilities.runOnUIThread(() -> {
